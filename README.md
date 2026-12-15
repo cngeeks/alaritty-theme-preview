@@ -47,7 +47,7 @@ git push
 ```toml
 [general]
 import = [
-  "~/.config/alacritty/alacritty-theme/themes/dracula.toml",
+  "~/.config/alacritty/themes/dracula.toml",
 ]
 ```
 
