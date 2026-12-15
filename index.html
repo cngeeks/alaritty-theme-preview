@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alacritty 主题预览</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    color-scheme: dark;
+    --page: #0e1014;
+    --panel: #161922;
+    --line: #2a2f3a;
+    --ink: #e8e8ee;
+    --muted: #9aa0ad;
+    --accent: #8eb6ff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font: 15px/1.45 system-ui, "PingFang SC", "Noto Sans SC", sans-serif;
+  }
+  button, input { font: inherit; color: inherit; }
+  header.top {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: grid;
+    gap: 14px;
+    padding: 18px 22px 14px;
+    background: rgba(14, 16, 20, 0.92);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(10px);
+  }
+  h1 { margin: 0; font-size: 22px; letter-spacing: 0.01em; }
+  .sub { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  .tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  #q {
+    flex: 1 1 240px;
+    min-width: 200px;
+    background: #0c0e13;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 12px;
+  }
+  #q:focus { outline: 2px solid var(--accent); border-color: transparent; }
+  .filters { display: flex; gap: 6px; }
+  .filters button, .ghost, .size button {
+    background: #0c0e13;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+  a.ghost {
+    display: inline-block;
+    color: inherit;
+    text-decoration: none;
+  }
+  .filters button[aria-pressed="true"] {
+    background: #243049;
+    border-color: #4d6594;
+    color: white;
+  }
+  #count { color: var(--muted); font-size: 13px; }
+  #grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    gap: 16px;
+    padding: 18px 22px 40px;
+  }
+  button.card {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    text-align: left;
+    background: #12141a;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  button.card:hover { border-color: #465066; }
+  button.card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: baseline;
+    padding: 8px 12px;
+  }
+  .card-head h2 {
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    font-weight: 650;
+  }
+  .card-head code { flex-shrink: 0; font-size: 11px; opacity: 0.75; }
+  .term {
+    font-family: "Sarasa Term SC", "Sarasa Term SC Nerd", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.45;
+    padding: 8px 12px 10px;
+    white-space: pre;
+    overflow: hidden;
+  }
+  .detail-term { font-size: var(--term-size, 16px); padding: 16px 18px 14px; }
+  .line { min-height: 1.45em; }
+  .ramp { display: flex; gap: 3px; margin-top: 8px; }
+  .ramp i { width: 14px; height: 10px; display: block; }
+  .ramp i + i:nth-child(9) { margin-left: 6px; }
+  .empty { padding: 48px 22px; color: var(--muted); }
+  #detail {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    background: rgba(6, 7, 10, 0.72);
+    padding: 20px;
+  }
+  #detail.open { display: grid; place-items: center; }
+  .panel {
+    width: min(1120px, 100%);
+    max-height: 100%;
+    overflow: auto;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.8fr);
+  }
+  .panel-main, .panel-side { min-width: 0; }
+  .panel-bar, .side-block { padding: 14px 16px; }
+  .panel-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+  }
+  .panel-bar h2 { margin: 0 8px 0 0; font-size: 18px; }
+  .panel-side { border-left: 1px solid var(--line); }
+  .side-block + .side-block { border-top: 1px solid var(--line); }
+  .side-block h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .swatches { display: grid; gap: 6px; }
+  .swatch {
+    display: grid;
+    grid-template-columns: 18px 18px 4.5em 1fr;
+    gap: 8px;
+    align-items: center;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 12px;
+  }
+  .swatch b {
+    width: 18px;
+    height: 18px;
+    border-radius: 3px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+  }
+  .import-box {
+    margin: 0;
+    padding: 10px 12px;
+    background: #0c0e13;
+    border-radius: 8px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .note { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+  .shot { width: 100%; border-radius: 8px; background: #000; }
+  .size { display: flex; gap: 6px; margin-left: auto; }
+  @media (max-width: 860px) {
+    .panel { grid-template-columns: 1fr; }
+    .panel-side { border-left: 0; border-top: 1px solid var(--line); }
+    #grid { grid-template-columns: 1fr; padding: 12px; }
+    header.top { padding: 14px 12px; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Alacritty 主题预览</h1>
+    <p class="sub" id="source">正在读取主题数据。</p>
+  </div>
+  <div class="tools">
+    <input id="q" type="search" placeholder="搜索主题，例如 dracula、tokyo、rose" autocomplete="off">
+    <div class="filters">
+      <button type="button" data-filter="all" aria-pressed="true">全部</button>
+      <button type="button" data-filter="dark" aria-pressed="false">深色</button>
+      <button type="button" data-filter="light" aria-pressed="false">浅色</button>
+    </div>
+    <span id="count"></span>
+  </div>
+</header>
+<main id="grid"></main>
+<p class="empty" id="empty" hidden>没有匹配的主题。</p>
+<div id="detail" aria-hidden="true">
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+    <div class="panel-main">
+      <div class="panel-bar">
+        <h2 id="detail-title"></h2>
+        <button type="button" class="ghost" id="prev">上一个</button>
+        <button type="button" class="ghost" id="next">下一个</button>
+        <button type="button" class="ghost" id="close">关闭</button>
+        <div class="size" aria-label="预览字号">
+          <button type="button" data-size="13">13</button>
+          <button type="button" data-size="16">16</button>
+          <button type="button" data-size="22">22</button>
+        </div>
+      </div>
+      <div class="term detail-term" id="detail-term"></div>
+    </div>
+    <div class="panel-side">
+      <div class="side-block">
+        <h3>颜色</h3>
+        <div class="swatches" id="swatches"></div>
+        <p class="note" id="theme-note"></p>
+      </div>
+      <div class="side-block">
+        <h3>写进 alacritty.toml</h3>
+        <pre class="import-box" id="import-box"></pre>
+        <p class="note">
+          <button type="button" class="ghost" id="copy">复制 import</button>
+          <a class="ghost" id="toml-link" href="" target="_blank" rel="noopener noreferrer">下载 toml</a>
+        </p>
+        <p class="note">把路径改成你克隆 alacritty-theme 的位置。主配置里不要再写 [colors]，否则会盖住这份主题。</p>
+      </div>
+      <div class="side-block" id="shot-block">
+        <h3>仓库自带色条</h3>
+        <img class="shot" id="shot" alt="">
+      </div>
+    </div>
+  </div>
+</div>
+<script src="themes.js"></script>
+<script>
+const ANSI = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"];
+const ANSI_LABEL = ["黑", "红", "绿", "黄", "蓝", "品红", "青", "白"];
+const RAMP = ANSI.concat(ANSI.map((name) => "bright-" + name));
+
+const SCENE = [
+  [
+    { t: "jimmy", c: "green", b: 1 },
+    { t: "@", c: "fg" },
+    { t: "mac", c: "blue", b: 1 },
+    { t: " ", c: "fg" },
+    { t: "~/playpen", c: "cyan", b: 1 },
+    { t: " ", c: "fg" },
+    { t: "main", c: "magenta" },
+    { t: " ", c: "fg" },
+    { t: " ", c: "fg", cur: 1 },
+  ],
+  [
+    { t: "❯ ", c: "green", b: 1 },
+    { t: "ls -F", c: "white" },
+  ],
+  [
+    { t: "themes/", c: "blue", b: 1 },
+    { t: "  ", c: "fg" },
+    { t: "build.py*", c: "green" },
+    { t: "  ", c: "fg" },
+    { t: "archive.tar.gz", c: "red" },
+    { t: "  ", c: "fg" },
+    { t: "link@", c: "cyan" },
+  ],
+  [
+    { t: "❯ ", c: "green", b: 1 },
+    { t: "git status", c: "white" },
+  ],
+  [
+    { t: "On branch ", c: "bright-black" },
+    { t: "main", c: "green" },
+  ],
+  [
+    { t: "  modified:   ", c: "yellow" },
+    { t: "alacritty.toml", c: "fg", sel: 1 },
+  ],
+  [
+    { t: "  deleted:    ", c: "red" },
+    { t: "alacritty.yml", c: "fg" },
+  ],
+  [
+    { t: "  new file:   ", c: "green" },
+    { t: "themes/rose_pine.toml", c: "white" },
+  ],
+  [
+    { t: "❯ ", c: "green", b: 1 },
+    { t: "cargo check", c: "white" },
+  ],
+  [
+    { t: "error", c: "red", b: 1 },
+    { t: ": unused import ", c: "fg" },
+    { t: "colors", c: "yellow" },
+  ],
+  [
+    { t: "warning", c: "yellow", b: 1 },
+    { t: ": field is never read", c: "fg" },
+  ],
+  [
+    { t: "    Finished ", c: "green", b: 1 },
+    { t: "dev", c: "cyan" },
+    { t: " profile", c: "fg" },
+  ],
+];
+const CARD_LINES = [0, 1, 2, 3, 5, 6, 7];
+
+const grid = document.querySelector("#grid");
+const empty = document.querySelector("#empty");
+const count = document.querySelector("#count");
+const search = document.querySelector("#q");
+const detail = document.querySelector("#detail");
+const detailTerm = document.querySelector("#detail-term");
+const detailTitle = document.querySelector("#detail-title");
+const swatches = document.querySelector("#swatches");
+const themeNote = document.querySelector("#theme-note");
+const importBox = document.querySelector("#import-box");
+const tomlLink = document.querySelector("#toml-link");
+const shot = document.querySelector("#shot");
+const shotBlock = document.querySelector("#shot-block");
+
+let mode = "all";
+let query = "";
+let currentId = "";
+let termSize = "16";
+let savedScroll = 0;
+let scrollLocked = false;
+
+function lockScroll() {
+  if (scrollLocked) return;
+  savedScroll = window.scrollY;
+  scrollLocked = true;
+  const gap = window.innerWidth - document.documentElement.clientWidth;
+  document.body.style.position = "fixed";
+  document.body.style.top = "-" + savedScroll + "px";
+  document.body.style.left = "0";
+  document.body.style.right = "0";
+  document.body.style.width = "100%";
+  document.body.style.paddingRight = gap > 0 ? gap + "px" : "";
+}
+
+function unlockScroll() {
+  if (!scrollLocked) return;
+  const y = savedScroll;
+  scrollLocked = false;
+  document.body.style.position = "";
+  document.body.style.top = "";
+  document.body.style.left = "";
+  document.body.style.right = "";
+  document.body.style.width = "";
+  document.body.style.paddingRight = "";
+  window.scrollTo(0, y);
+}
+
+function keepScroll(y) {
+  window.scrollTo(0, y);
+  requestAnimationFrame(() => window.scrollTo(0, y));
+  setTimeout(() => window.scrollTo(0, y), 0);
+}
+
+function clearHash() {
+  const y = savedScroll;
+  try {
+    history.replaceState(null, "", location.pathname + location.search);
+  } catch (error) {
+    location.hash = "";
+  }
+  keepScroll(y);
+}
+
+function luminance(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const r = lin(((n >> 16) & 255) / 255);
+  const g = lin(((n >> 8) & 255) / 255);
+  const b = lin((n & 255) / 255);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function resolve(value, fg, bg) {
+  if (!value || value === "None") return "";
+  if (value === "CellForeground") return fg;
+  if (value === "CellBackground") return bg;
+  return value;
+}
+
+function palette(theme) {
+  const fg = theme.fg;
+  const bg = theme.bg;
+  const map = { fg, bg };
+  ANSI.forEach((name, i) => {
+    map[name] = theme.normal[i];
+    map["bright-" + name] = theme.bright[i];
+  });
+  map.cursor = resolve(theme.cursor, fg, bg) || fg;
+  map.cursorText = resolve(theme.cursorText, fg, bg) || bg;
+  map.selection = resolve(theme.selection, fg, bg);
+  map.selectionText = resolve(theme.selectionText, fg, bg);
+  return map;
+}
+
+function paint(container, theme, lines) {
+  const colors = palette(theme);
+  container.style.background = colors.bg;
+  container.style.color = colors.fg;
+  container.replaceChildren();
+  lines.forEach((line) => {
+    const row = document.createElement("div");
+    row.className = "line";
+    line.forEach((tok) => {
+      const span = document.createElement("span");
+      span.textContent = tok.t;
+      let color = colors[tok.c] || colors.fg;
+      if (tok.b) span.style.fontWeight = "700";
+      if (tok.sel && colors.selection) {
+        span.style.background = colors.selection;
+        span.style.color = colors.selectionText || (luminance(colors.selection) >= 0.45 ? "#1c1c1c" : "#f5f5f5");
+        span.style.borderRadius = "2px";
+      } else if (tok.cur) {
+        span.textContent = " ";
+        span.style.background = colors.cursor;
+        span.style.color = colors.cursorText;
+        span.style.padding = "0 0.35em";
+      } else {
+        span.style.color = color;
+      }
+      row.append(span);
+    });
+    container.append(row);
+  });
+  const ramp = document.createElement("div");
+  ramp.className = "ramp";
+  RAMP.forEach((key) => {
+    const cell = document.createElement("i");
+    cell.style.background = colors[key];
+    cell.title = key + " " + colors[key];
+    ramp.append(cell);
+  });
+  container.append(ramp);
+}
+
+function matches(theme) {
+  if (mode === "dark" && theme.light) return false;
+  if (mode === "light" && !theme.light) return false;
+  const needle = query.trim().toLowerCase().replace(/[\s_-]+/g, "");
+  if (!needle) return true;
+  const hay = (theme.id + " " + theme.name).toLowerCase().replace(/[\s_-]+/g, "");
+  return hay.includes(needle);
+}
+
+function visibleThemes() {
+  return window.THEMES.filter(matches);
+}
+
+function renderGrid() {
+  const themes = visibleThemes();
+  count.textContent = themes.length + " / " + window.THEMES.length;
+  empty.hidden = themes.length !== 0;
+  grid.replaceChildren();
+  const cardLines = CARD_LINES.map((index) => SCENE[index]);
+  themes.forEach((theme) => {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "card";
+    card.addEventListener("click", () => openTheme(theme.id));
+    const head = document.createElement("div");
+    head.className = "card-head";
+    head.style.background = theme.bg;
+    head.style.color = theme.fg;
+    const title = document.createElement("h2");
+    title.textContent = theme.name;
+    const hex = document.createElement("code");
+    hex.textContent = theme.bg;
+    head.append(title, hex);
+    const term = document.createElement("div");
+    term.className = "term";
+    paint(term, theme, cardLines);
+    card.append(head, term);
+    grid.append(card);
+  });
+}
+
+function tomlUrl(theme) {
+  const rev = (window.THEME_META && window.THEME_META.rev) || "master";
+  return "https://github.com/alacritty/alacritty-theme/raw/" + rev + "/themes/" + encodeURIComponent(theme.id) + ".toml";
+}
+
+function importText(theme) {
+  return [
+    "import = [",
+    '  "~/.config/alacritty/themes/' + theme.id + '.toml",',
+    "]",
+  ].join("\n");
+}
+
+function addSwatch(label, normal, bright) {
+  const row = document.createElement("div");
+  row.className = "swatch";
+  const a = document.createElement("b");
+  const b = document.createElement("b");
+  a.style.background = normal;
+  b.style.background = bright;
+  a.title = normal;
+  b.title = bright;
+  const name = document.createElement("span");
+  name.textContent = label;
+  const hex = document.createElement("span");
+  hex.textContent = normal + "  " + bright;
+  row.append(a, b, name, hex);
+  swatches.append(row);
+}
+
+function openTheme(id) {
+  const themes = visibleThemes();
+  const theme = themes.find((item) => item.id === id) || window.THEMES.find((item) => item.id === id);
+  if (!theme) return;
+  lockScroll();
+  currentId = theme.id;
+  if (decodeURIComponent(location.hash.replace(/^#/, "")) !== theme.id) {
+    location.hash = theme.id;
+  }
+  detailTitle.textContent = theme.name;
+  detailTerm.style.setProperty("--term-size", termSize + "px");
+  paint(detailTerm, theme, SCENE);
+  swatches.replaceChildren();
+  addSwatch("底 / 字", theme.bg, theme.fg);
+  const colors = palette(theme);
+  addSwatch("光标", colors.cursor, colors.cursorText);
+  if (colors.selection) addSwatch("选区", colors.selection, colors.selectionText || theme.fg);
+  ANSI.forEach((name, i) => addSwatch(ANSI_LABEL[i], theme.normal[i], theme.bright[i]));
+  const notes = [];
+  if (!theme.selection) notes.push("这份主题没有选区色，样例里的文件名不会铺底。");
+  if (theme.noBright) notes.push("这份主题没有单独的亮色，右边一列和左边相同。");
+  if (theme.gaps) notes.push("缺了 " + theme.gaps.join("、") + "，已用同名的另一组颜色补上。");
+  notes.push("左列是普通色，右列是亮色。目录是蓝，可执行是绿，压缩包是红，链接是青。");
+  themeNote.textContent = notes.join("");
+  importBox.textContent = importText(theme);
+  tomlLink.href = tomlUrl(theme);
+  tomlLink.textContent = "下载 " + theme.id + ".toml";
+  if (theme.image) {
+    shot.src = "alacritty-theme/images/" + theme.image;
+    shot.alt = theme.name + " 色条";
+    shotBlock.hidden = false;
+  } else {
+    shot.removeAttribute("src");
+    shotBlock.hidden = true;
+  }
+  detail.classList.add("open");
+  detail.setAttribute("aria-hidden", "false");
+}
+
+function closeTheme() {
+  const wasOpen = detail.classList.contains("open");
+  if (!wasOpen) return;
+  detail.classList.remove("open");
+  detail.setAttribute("aria-hidden", "true");
+  currentId = "";
+  unlockScroll();
+  if (location.hash) clearHash();
+}
+
+function step(delta) {
+  const themes = visibleThemes();
+  const index = themes.findIndex((theme) => theme.id === currentId);
+  if (index < 0) return;
+  const next = themes[(index + delta + themes.length) % themes.length];
+  openTheme(next.id);
+}
+
+async function copyImport() {
+  const text = importBox.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (error) {
+    const area = document.createElement("textarea");
+    area.value = text;
+    document.body.append(area);
+    area.select();
+    document.execCommand("copy");
+    area.remove();
+  }
+  const button = document.querySelector("#copy");
+  button.textContent = "已复制";
+  setTimeout(() => { button.textContent = "复制 import"; }, 1200);
+}
+
+if (!window.THEMES) {
+  document.querySelector("#source").textContent = "没有 themes.js。在这个目录运行 python3 build.py。";
+} else {
+  window.THEMES.forEach((theme) => { theme.light = luminance(theme.bg) >= 0.45; });
+  const meta = window.THEME_META || {};
+  document.querySelector("#source").textContent =
+    "alacritty/alacritty-theme " + (meta.rev || "") +
+    "，" + window.THEMES.length +
+    " 个主题。样例按 ANSI 上色，能直接看出目录、diff 和报错。双击卡片看大图，左右方向键切换。";
+  document.querySelectorAll(".filters button").forEach((button) => {
+    button.addEventListener("click", () => {
+      mode = button.dataset.filter;
+      document.querySelectorAll(".filters button").forEach((item) => {
+        item.setAttribute("aria-pressed", String(item === button));
+      });
+      renderGrid();
+    });
+  });
+  search.addEventListener("input", () => {
+    query = search.value;
+    renderGrid();
+  });
+  document.querySelector("#close").addEventListener("click", closeTheme);
+  document.querySelector("#prev").addEventListener("click", () => step(-1));
+  document.querySelector("#next").addEventListener("click", () => step(1));
+  document.querySelector("#copy").addEventListener("click", copyImport);
+  document.querySelectorAll(".size button").forEach((button) => {
+    button.addEventListener("click", () => {
+      termSize = button.dataset.size;
+      detailTerm.style.setProperty("--term-size", termSize + "px");
+    });
+  });
+  detail.addEventListener("click", (event) => {
+    if (event.target === detail) closeTheme();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "/" && document.activeElement !== search) {
+      event.preventDefault();
+      search.focus();
+    } else if (event.key === "Escape" && detail.classList.contains("open")) {
+      closeTheme();
+    } else if (event.key === "ArrowLeft" && detail.classList.contains("open")) {
+      step(-1);
+    } else if (event.key === "ArrowRight" && detail.classList.contains("open")) {
+      step(1);
+    }
+  });
+  window.addEventListener("hashchange", () => {
+    const id = decodeURIComponent(location.hash.replace(/^#/, ""));
+    if (id) openTheme(id);
+    else closeTheme();
+    if (!detail.classList.contains("open")) keepScroll(savedScroll);
+  });
+  renderGrid();
+  const initial = decodeURIComponent(location.hash.slice(1));
+  if (initial) openTheme(initial);
+}
+</script>
+</body>
+</html>
